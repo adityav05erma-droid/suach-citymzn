@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>स्वच्छ नगर - ई-चालान एवं शिकायत निगरानी प्रणाली</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js and jsPDF -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* Keeping existing styles but enhancing the charts area */
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --accent-green: #10b981;
+            --accent-green-hover: #059669;
+            --accent-red: #ef4444;
+            --accent-red-hover: #dc2626;
+            --accent-orange: #f59e0b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: rgba(148, 163, 184, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 30px 40px;
+            background-image: radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.1) 0, transparent 50%), radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.1) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; }
+        .header-title-area { display: flex; align-items: center; gap: 15px; }
+        .logo-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--accent-green), #3b82f6); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+        .title-container h1 { font-size: 24px; font-weight: 700; background: linear-gradient(to right, #ffffff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .title-container p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+        .live-badge { display: flex; align-items: center; gap: 8px; background: rgba(16, 185, 129, 0.1); color: var(--accent-green); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid rgba(16, 185, 129, 0.2); animation: pulse-border 2s infinite; }
+        .live-dot { width: 8px; height: 8px; background-color: var(--accent-green); border-radius: 50%; animation: blink 1.5s infinite; }
+
+        .dashboard-layout { display: grid; grid-template-columns: 1fr 350px; gap: 30px; margin-bottom: 40px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .stat-card { background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; box-shadow: var(--glass-shadow); transition: transform 0.3s; position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .stat-card:hover { transform: translateY(-5px); border-color: rgba(255, 255, 255, 0.1); }
+        .stat-card.total::before { background: #3b82f6; }
+        .stat-card.pending::before { background: var(--accent-orange); }
+        .stat-card.approved::before { background: var(--accent-green); }
+        .stat-card.fines::before { background: #ec4899; }
+        .stat-label { font-size: 14px; color: var(--text-secondary); font-weight: 500; margin-bottom: 8px; }
+        .stat-value { font-size: 28px; font-weight: 700; font-family: 'Rajdhani', sans-serif; color: var(--text-primary); }
+
+        .chart-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; }
+
+        .control-panel { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; gap: 20px; flex-wrap: wrap; }
+        .search-input { flex: 1; min-width: 250px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 18px; color: var(--text-primary); font-size: 14px; outline: none; transition: 0.3s; }
+        .search-input:focus { border-color: var(--accent-green); }
+        .filter-buttons { display: flex; background: var(--bg-secondary); padding: 4px; border-radius: 10px; border: 1px solid var(--border-color); }
+        .filter-btn { background: transparent; border: none; color: var(--text-secondary); padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .filter-btn.active { background: var(--accent-green); color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); }
+
+        .table-container { background: var(--bg-card); backdrop-filter: blur(12px); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: var(--glass-shadow); overflow: hidden; margin-bottom: 40px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: rgba(15, 23, 42, 0.6); color: var(--text-secondary); font-weight: 600; font-size: 13px; text-transform: uppercase; padding: 18px 24px; border-bottom: 1px solid var(--border-color); }
+        td { padding: 18px 24px; font-size: 14px; color: var(--text-primary); border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        tr:hover { background-color: rgba(255, 255, 255, 0.02); }
+
+        .img-container { width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.1); cursor: pointer; transition: 0.2s; }
+        .img-container:hover { transform: scale(1.05); border-color: var(--accent-green); }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; }
+
+        .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .pill-Pending { background: rgba(245, 158, 11, 0.12); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.2); }
+        .pill-Approved { background: rgba(16, 185, 129, 0.12); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .pill-Rejected { background: rgba(239, 68, 68, 0.12); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        .btn { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-approve { background: var(--accent-green); color: white; }
+        .btn-reject { background: var(--accent-red); color: white; }
+        .btn-pdf { background: #3b82f6; color: white; display: flex; align-items: center; gap: 5px; }
+        
+        .map-link { display: inline-flex; align-items: center; gap: 6px; color: #3b82f6; text-decoration: none; font-weight: 500; }
+        .map-link:hover { text-decoration: underline; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); justify-content: center; align-items: center; }
+        .modal.open { display: flex; }
+        .modal-content { max-width: 90%; max-height: 80%; border-radius: 16px; border: 1px solid var(--border-color); }
+        .close-modal { position: absolute; top: 25px; right: 35px; color: white; font-size: 35px; cursor: pointer; }
+
+        .toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--bg-secondary); border-left: 4px solid var(--accent-green); color: var(--text-primary); padding: 15px 25px; border-radius: 8px; transform: translateX(120%); transition: 0.3s; }
+        .toast.show { transform: translateX(0); }
+
+        @keyframes blink { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+        @keyframes pulse-border { 0% { border-color: rgba(16, 185, 129, 0.2); } 50% { border-color: rgba(16, 185, 129, 0.5); } 100% { border-color: rgba(16, 185, 129, 0.2); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-title-area">
+                <div class="logo-icon">🏛️</div>
+                <div class="title-container">
+                    <h1>नगरपालिका शिकायत एवं ई-चालान पोर्टल</h1>
+                    <p>स्वच्छ नगर पहल - नियमों का उल्लंघन करने वालों की समीक्षा एवं चालान प्रबंधन</p>
+                </div>
+            </div>
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                लाइव मॉनिटरिंग सक्रिय
+            </div>
+        </header>
+
+        <div class="dashboard-layout">
+            <div class="stats-grid">
+                <div class="stat-card total"><div class="stat-label">कुल शिकायतें</div><div class="stat-value" id="stat-total">0</div></div>
+                <div class="stat-card pending"><div class="stat-label">लंबित समीक्षा</div><div class="stat-value" id="stat-pending">0</div></div>
+                <div class="stat-card approved"><div class="stat-label">स्वीकृत चालान</div><div class="stat-value" id="stat-approved">0</div></div>
+                <div class="stat-card fines"><div class="stat-label">कुल चालान राशि</div><div class="stat-value" id="stat-fines">₹0</div></div>
+            </div>
+            <div class="chart-card">
+                <h3 style="font-size: 14px; margin-bottom: 10px; color: var(--text-secondary);">उल्लंघन श्रेणियाँ</h3>
+                <canvas id="categoryChart" width="100" height="100"></canvas>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div style="display: flex; gap: 15px; width: 100%; max-width: 600px;">
+                <input type="text" id="search-box" class="search-input" placeholder="कैटेगरी या आईडी द्वारा खोजें..." oninput="filterComplaints()">
+                <div class="filter-buttons">
+                    <button class="filter-btn active" id="btn-all" onclick="setFilter('all')">सभी</button>
+                    <button class="filter-btn" id="btn-Pending" onclick="setFilter('Pending')">लंबित</button>
+                    <button class="filter-btn" id="btn-Approved" onclick="setFilter('Approved')">स्वीकृत</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>प्रमाण (फोटो)</th>
+                        <th>श्रेणी (उल्लंघन प्रकार)</th>
+                        <th>लोकेशन (GPS)</th>
+                        <th>तारीख और समय</th>
+                        <th>जुर्माना</th>
+                        <th>स्थिति (Status)</th>
+                        <th>कार्रवाई (Action)</th>
+                    </tr>
+                </thead>
+                <tbody id="complaints-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Image Preview Modal -->
+    <div id="image-modal" class="modal" onclick="closeImageModal()">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="modal-img" onclick="event.stopPropagation()">
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        let complaintsData = [];
+        let currentFilter = 'all';
+        let categoryChart = null;
+
+        async function loadComplaints() {
+            try {
+                // Ensure it works via relative path now since it is hosted on the same server
+                const response = await fetch('/api/admin/complaints');
+                const result = await response.json();
+                if (result.success) {
+                    complaintsData = result.data;
+                    updateDashboardStats();
+                    renderComplaintsTable();
+                    updateChart();
+                }
+            } catch (error) {
+                console.error("सर्वर से डेटा लोड करने में असमर्थ:", error);
+            }
+        }
+
+        function updateDashboardStats() {
+            document.getElementById('stat-total').innerText = complaintsData.length;
+            document.getElementById('stat-pending').innerText = complaintsData.filter(c => c.status === 'Pending').length;
+            document.getElementById('stat-approved').innerText = complaintsData.filter(c => c.status === 'Approved').length;
+            document.getElementById('stat-fines').innerText = `₹${complaintsData.filter(c => c.status === 'Approved').reduce((acc, curr) => acc + (curr.challanAmount || 0), 0)}`;
+        }
+
+        function updateChart() {
+            const counts = {};
+            complaintsData.forEach(c => counts[c.category] = (counts[c.category] || 0) + 1);
+            
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+            
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(counts),
+                    datasets: [{
+                        data: Object.values(counts),
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#3b82f6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } }
+                }
+            });
+        }
+
+        function renderComplaintsTable() {
+            const tbody = document.getElementById('complaints-list');
+            const searchVal = document.getElementById('search-box').value.toLowerCase();
+            tbody.innerHTML = '';
+
+            const filteredData = complaintsData.filter(item => {
+                return (currentFilter === 'all' || item.status === currentFilter) &&
+                       (item.id.toString().includes(searchVal) || item.category.toLowerCase().includes(searchVal));
+            });
+
+            // Sort so newest is first
+            filteredData.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(item => {
+                const tr = document.createElement('tr');
+                const dateStr = new Date(item.timestamp).toLocaleString('hi-IN', {
+                    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                tr.innerHTML = `
+                    <td style="font-weight: 600;">#${item.id}</td>
+                    <td>
+                        <div class="img-container" onclick="openImageModal('${item.photoUrl}')">
+                            <img src="${item.photoUrl}" alt="Proof">
+                        </div>
+                    </td>
+                    <td style="font-weight: 500;">${item.category}</td>
+                    <td><a class="map-link" href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank">📍 Maps</a></td>
+                    <td style="color: var(--text-secondary); font-size: 13px;">${dateStr}</td>
+                    <td style="font-weight: 700; color: #fb7185;">₹${item.challanAmount}</td>
+                    <td><span class="status-pill pill-${item.status}">${item.status === 'Pending' ? 'लंबित' : item.status === 'Approved' ? 'चालान जारी' : 'खारिज'}</span></td>
+                    <td>
+                        ${item.status === 'Pending' ? `
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn btn-approve" onclick="updateStatus(${item.id}, 'Approved')">चालान काटें</button>
+                                <button class="btn btn-reject" onclick="updateStatus(${item.id}, 'Rejected')">खारिज</button>
+                            </div>
+                        ` : item.status === 'Approved' ? `
+                            <button class="btn btn-pdf" onclick='generatePDF(${JSON.stringify(item).replace(/'/g, "&apos;")})'>📥 PDF डाउनलोड</button>
+                        ` : '-'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function updateStatus(id, status) {
+            try {
+                const response = await fetch(`/api/admin/complaints/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                if (response.ok) {
+                    showToast(status === 'Approved' ? 'ई-चालान स्वीकृत!' : 'शिकायत खारिज की गई।');
+                    loadComplaints();
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        // Generate E-Challan PDF using jsPDF
+        function generatePDF(item) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Header
+            doc.setFillColor(16, 185, 129);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text("Municipal Corporation - E-Challan", 105, 20, null, null, "center");
+            
+            // Details
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(14);
+            doc.text("Challan Receipt", 105, 45, null, null, "center");
+            
+            doc.setFontSize(12);
+            doc.text(`Challan ID: #SWC-2026-${item.id}`, 20, 65);
+            doc.text(`Date & Time: ${new Date(item.timestamp).toLocaleString()}`, 20, 75);
+            
+            doc.line(20, 80, 190, 80);
+            
+            doc.text(`Violation Category:`, 20, 95);
+            doc.setFont(undefined, 'bold');
+            doc.text(`${item.category} (English: Public Nuisance/Littering)`, 70, 95);
+            
+            doc.setFont(undefined, 'normal');
+            doc.text(`Location GPS:`, 20, 105);
+            doc.text(`Lat: ${item.latitude}, Lng: ${item.longitude}`, 70, 105);
+            
+            doc.text(`Penalty Amount:`, 20, 115);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(239, 68, 68);
+            doc.text(`Rs. ${item.challanAmount}/-`, 70, 115);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFont(undefined, 'normal');
+            doc.line(20, 125, 190, 125);
+            
+            doc.setFontSize(10);
+            doc.text("Note: This is a computer generated challan. Please pay the fine within 15 days", 105, 140, null, null, "center");
+            doc.text("at the municipal office or online portal to avoid legal action.", 105, 145, null, null, "center");
+            
+            doc.save(`E_Challan_${item.id}.pdf`);
+            showToast("PDF डाउनलोड हो गया है।");
+        }
+
+        function setFilter(filter) { currentFilter = filter; document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); document.getElementById(`btn-${filter}`).classList.add('active'); renderComplaintsTable(); }
+        function filterComplaints() { renderComplaintsTable(); }
+        function openImageModal(imgUrl) { document.getElementById('modal-img').src = imgUrl; document.getElementById('image-modal').classList.add('open'); }
+        function closeImageModal() { document.getElementById('image-modal').classList.remove('open'); }
+        
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div'); toast.className = 'toast'; toast.innerHTML = `<span>${msg}</span><span style="cursor:pointer; margin-left:15px; font-weight:bold;" onclick="this.parentElement.remove()">&times;</span>`;
+            container.appendChild(toast); setTimeout(() => toast.classList.add('show'), 50);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        setInterval(loadComplaints, 5000);
+        window.onload = loadComplaints;
+    </script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>स्वच्छ नगर - नागरिक रिपोर्टिंग</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --bg-color: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --error: #ef4444;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* App Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Main Content */
+        main {
+            padding: 20px;
+            flex: 1;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        /* Photo Upload Area */
+        .photo-upload {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .photo-upload:active {
+            transform: scale(0.98);
+        }
+
+        .photo-upload.has-image {
+            border: none;
+        }
+
+        .photo-icon {
+            font-size: 40px;
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+
+        .photo-text {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        #preview-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-top: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        select, input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 15px;
+            background: var(--bg-color);
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+            appearance: none;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Location Box */
+        .location-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .location-icon {
+            color: #3b82f6;
+            font-size: 20px;
+        }
+
+        .location-text {
+            flex: 1;
+        }
+
+        .loc-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+
+        .loc-subtitle {
+            font-size: 12px;
+            color: #3b82f6;
+            margin-top: 2px;
+        }
+        
+        .btn-refresh-loc {
+            background: none;
+            border: none;
+            color: #3b82f6;
+            font-size: 16px;
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s;
+            margin-top: 30px;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+
+        .submit-btn:disabled {
+            background: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Status Toast */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 100;
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        #toast.success { background: var(--success); }
+        #toast.error { background: var(--error); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-icon"><i class="fas fa-leaf"></i></div>
+        <div>
+            <h1>स्वच्छ नगर</h1>
+            <p>नागरिक रिपोर्टिंग पोर्टल</p>
+        </div>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2 style="font-size: 16px; margin-bottom: 15px; color: var(--text-main);">उल्लंघन की रिपोर्ट करें</h2>
+            
+            <div class="photo-upload" id="upload-box" onclick="document.getElementById('file-input').click()">
+                <i class="fas fa-camera photo-icon"></i>
+                <div class="photo-text">फोटो खींचने के लिए टैप करें</div>
+                <img id="preview-img" src="" alt="Preview">
+            </div>
+            <input type="file" id="file-input" accept="image/*" capture="environment" onchange="handleFile(event)">
+
+            <div class="form-group">
+                <label>उल्लंघन का प्रकार</label>
+                <div style="position: relative;">
+                    <select id="category">
+                        <option value="कचरा फैलाना">🗑️ कचरा फैलाना (Littering)</option>
+                        <option value="सार्वजनिक स्थान पर थूकना/पीक">💦 सार्वजनिक स्थान पर थूकना/पीक (Spitting)</option>
+                        <option value="खुले में शौच/पेशाब">🚫 खुले में शौच/पेशाब (Public Nuisance)</option>
+                        <option value="जल प्रदूषण">💧 जल प्रदूषण (Water Pollution)</option>
+                    </select>
+                    <i class="fas fa-chevron-down" style="position: absolute; right: 15px; top: 15px; color: #94a3b8; pointer-events: none;"></i>
+                </div>
+            </div>
+
+            <div class="location-box">
+                <div class="location-icon"><i class="fas fa-map-marker-alt"></i></div>
+                <div class="location-text">
+                    <div class="loc-title">GPS लोकेशन</div>
+                    <div class="loc-subtitle" id="loc-status">लोकेशन प्राप्त की जा रही है...</div>
+                </div>
+                <button class="btn-refresh-loc" onclick="getLocation()"><i class="fas fa-sync-alt"></i></button>
+            </div>
+
+            <button class="submit-btn" id="submit-btn" onclick="submitReport()">
+                <i class="fas fa-paper-plane" id="btn-icon"></i>
+                <div class="loader" id="btn-loader"></div>
+                <span id="btn-text">रिपोर्ट सबमिट करें</span>
+            </button>
+        </div>
+        
+        <div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 10px;">
+            <p>आपकी पहचान गुप्त रखी जाएगी।</p>
+            <p>Swachh Bharat Abhiyan &copy; 2026</p>
+        </div>
+    </main>
+
+    <div id="toast"></div>
+
+    <script>
+        let selectedFile = null;
+        let currentLat = null;
+        let currentLng = null;
+
+        // Handle Image Selection
+        function handleFile(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('preview-img');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    document.getElementById('upload-box').classList.add('has-image');
+                }
+                reader.readAsDataURL(file);
+                
+                // Try to get location when photo is taken
+                if(!currentLat) getLocation();
+            }
+        }
+
+        // Get GPS Location
+        function getLocation() {
+            const locStatus = document.getElementById('loc-status');
+            locStatus.innerText = "लोकेशन प्राप्त की जा रही है...";
+            locStatus.style.color = "#3b82f6";
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        currentLat = position.coords.latitude;
+                        currentLng = position.coords.longitude;
+                        locStatus.innerText = `अक्षांश: ${currentLat.toFixed(4)}, देशांतर: ${currentLng.toFixed(4)}`;
+                        locStatus.style.color = "#16a34a"; // Green
+                    },
+                    (error) => {
+                        locStatus.innerText = "लोकेशन अनुमति अस्वीकार कर दी गई";
+                        locStatus.style.color = "#ef4444"; // Red
+                        console.error("Error getting location", error);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            } else {
+                locStatus.innerText = "आपका ब्राउज़र जियोलोकेशन सपोर्ट नहीं करता";
+                locStatus.style.color = "#ef4444";
+            }
+        }
+
+        // Initial location request
+        window.onload = () => {
+            setTimeout(getLocation, 1000);
+        };
+
+        // Show Toast Notification
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = 'show ' + type;
+            setTimeout(() => { toast.className = ''; }, 3000);
+        }
+
+        // Submit Form
+        async function submitReport() {
+            if (!selectedFile) {
+                showToast("कृपया उल्लंघन की एक फोटो खींचें", "error");
+                return;
+            }
+            if (!currentLat || !currentLng) {
+                showToast("जीपीएस लोकेशन अनिवार्य है। कृपया अनुमति दें।", "error");
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            const icon = document.getElementById('btn-icon');
+            const loader = document.getElementById('btn-loader');
+            const btnText = document.getElementById('btn-text');
+
+            // Loading state
+            btn.disabled = true;
+            icon.style.display = 'none';
+            loader.style.display = 'block';
+            btnText.innerText = "सबमिट हो रहा है...";
+
+            try {
+                const formData = new FormData();
+                formData.append('photo', selectedFile);
+                formData.append('category', document.getElementById('category').value);
+                formData.append('latitude', currentLat);
+                formData.append('longitude', currentLng);
+                formData.append('timestamp', new Date().toISOString());
+
+                const response = await fetch('/api/complaints', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast("नगरपालिका को रिपोर्ट भेज दी गई है!", "success");
+                    // Reset Form
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    showToast("सर्वर एरर: " + result.message, "error");
+                }
+            } catch (err) {
+                showToast("नेटवर्क एरर। कृपया पुनः प्रयास करें।", "error");
+                console.error(err);
+            } finally {
+                // Restore Button state
+                btn.disabled = false;
+                icon.style.display = 'block';
+                loader.style.display = 'none';
+                btnText.innerText = "रिपोर्ट सबमिट करें";
+            }
+        }
+    </script>
+</body>
+</html>
